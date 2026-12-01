@@ -3,7 +3,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from celery_app import send_welcome_email
-from datetime import timedelta
+from datetime import datetime, timedelta
 from database import get_session
 from limiter import limiter
 from models import User
@@ -23,8 +23,10 @@ def register(data: UserRegister, session: Session = Depends(get_session)):
         raise HTTPException(status_code=409, detail="Email уже занят")
 
     user = User(
+        name=data.email.split("@", 1)[0],
         email=data.email,
         hashed_password=hash_password(data.password),
+        created_at=datetime.utcnow(),
     )
 
     session.add(user)

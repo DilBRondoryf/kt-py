@@ -45,8 +45,13 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['product_id'], ['products.id'], ),
     sa.PrimaryKeyConstraint('order_id', 'product_id')
     )
-    op.add_column('users', sa.Column('name', sa.String(), nullable=False))
-    op.add_column('users', sa.Column('created_at', sa.DateTime(), nullable=False))
+    # Add required fields in two stages so existing users can be preserved.
+    op.add_column('users', sa.Column('name', sa.String(), nullable=True))
+    op.add_column('users', sa.Column('created_at', sa.DateTime(), nullable=True))
+    op.execute("UPDATE users SET name = split_part(email, '@', 1) WHERE name IS NULL")
+    op.execute("UPDATE users SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL")
+    op.alter_column('users', 'name', nullable=False)
+    op.alter_column('users', 'created_at', nullable=False)
     # ### end Alembic commands ###
 
 
